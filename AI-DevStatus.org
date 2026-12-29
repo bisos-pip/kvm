@@ -1,0 +1,67 @@
+#+title: Development Status & Continuation Handoff
+#+TAGS: me ai aiAndMe
+
+# Provenance (installed once by aiActivity.cs --- not regenerated):
+#   Date:      2026-12-29T02:47:59+00:00
+#   User:      bystar
+#   Templates: /bisos/apps/defaults/ai-templates
+#   Command:   /bisos/venv/py3/devbin/aiActivity.cs -i initiate --activity=bisos-pip
+
+####+BEGIN: b:ai:file/particulars
+* AI Working Context
+  Working Directory: /bisos/git/auth/bxRepos/bisos-pip/kvm
+  File: /bisos/git/auth/bxRepos/bisos-pip/kvm/AI-DevStatus.org
+  Activity: bisos-pip
+  Companion Docs: AI-WORKFLOW.org, AI-Activity.org, AI-DevStatus.org
+####+END:
+
+This file is a working-state handoff so development can continue on another
+machine (which has this repo but NOT the developer's =~=). It captures the
+architecture, what works, what is untested and the design decisions made so far.
+
+This file is maintained by Claude. Updates are typically triggered by the
+=/bx-status-update= slash command, after major interactions, or before a release.
+
+Note to a fresh Claude: this file is intentionally sparse at project start.
+Fill in the sections below when asked to update, following the structure provided.
+
+* Current State
+  <2026-12-29 Tue> bisos.kvm is built up to materialization (AI-WorkPlan.org 2.1): the package frame (from bisos.av),
+  =kvmInfo.py=, =kvm-sbom.pcs=, =kvm-cbs.pcs=, =kvm-assemble.cs=, =README.org=; the CBM leaf
+  =platform/virt/sysd/kvm/= in bro_rawBisos (gate =available=); =bisos-pip/kvm= in bsip4's clone list. Not installed
+  (=pypiProc.sh=), not on PyPI, not materialized (2.2: on a bare-metal box).
+
+* Architecture
+  - =py3/bisos/kvm/kvmInfo.py= :: the single source of facts: platformModels, aptPkgs, pkgdUnits, programs, files,
+    cpuFlags, groups, defaultNetwork, libvirtUri.
+  - =py3/bin/kvm-sbom.pcs= :: apt: qemu-system-x86, qemu-utils, libvirt-daemon-system, libvirt-clients, bridge-utils,
+    virtinst, virt-manager, libguestfs-tools, ovmf (from kvmInfo).
+  - =py3/bin/kvm-cbs.pcs= :: =cba_seed.setup(seedType="systemd", sbom, assemble, platformModels=["pure", "host.kvm"])=,
+    pkgd units =libvirtd.socket=, =libvirtd.service= (=cba_sysd_seed.sysdUnitPkgd=).
+  - =py3/bin/kvm-assemble.cs= :: =fullUpdate= (toolchainCheck, default network), =requirementsCheck=,
+    =toolchainCheck=, =unitsCheck=, =defaultNetworkCheck=, =defaultNetworkUpdate=, =fullVerify=; libvirt through
+    =sudo -n virsh -c qemu:///system=; last line =kvm verify: ok|fail=.
+  - The leaf: =bro_rawBisosPlatform/sys/cbm/platform/virt/sysd/kvm/cbmProc.spcs= (absolute =cbsSpec=, =verifySpec=
+    =kvm-assemble.cs -i fullVerify=).
+
+* What Works
+  Here (a docker container; =PYTHONPATH=py3=): the sbom's package list, the CBS menu, =fullVerify= (reports every
+  problem), =cbs_materialize= directly and from the leaf: CapabilityDisqualified before the sbom.
+
+* What Is Untested
+  - Everything on a bare-metal box: the sbom, the default network, the units, =fullVerify= ok, =host.kvm= detected.
+  - =pypiProc.sh= (install), release. =_defaultNetworkEnsure= before the units step relies on socket activation.
+
+* Key Design Decisions
+  - Qualified on =pure= and =host.kvm= only (bare metal): never a guest (no nested virtualization) nor a container.
+  - The groups =libvirt= and =kvm= are not the capability's (Mohsen, 2026-12-29): close to root-equivalent.
+    lcaKvmBinsPrep.sh added the user and bystar to libvirt; here they are only reported.
+  - Everything is installed on a Host, the GUI (virt-manager) and libguestfs-tools included (Mohsen).
+  - Debian 13: no =qemu-kvm= (=qemu-system-x86= has the =kvm= link); libvirt 11.3 is monolithic (=libvirtd=,
+    socket-activated), which is what bisos.platform's =host.kvm= detection looks for (=/usr/sbin/libvirtd=).
+  - Bridges onto the site's network are the site's: bridge-utils is installed, nothing configured.
+  - The tree, PlatformModel and pkgd units: bisos-pip/dockerProc AI-WorkPlan.org Stage 12.
+
+# Local Variables:
+# eval: (setq-local toc-org-max-depth 4)
+# End:

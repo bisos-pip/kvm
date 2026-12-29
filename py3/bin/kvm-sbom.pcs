@@ -1,0 +1,78 @@
+#!/usr/bin/env python
+
+""" #+begin_org
+* Overview and Relevant Pointers
+kvm-sbom.pcs
+The software bill of materials of bisos.kvm: qemu/kvm, libvirt, virt-install, virt-manager, the guest-image
+tools and UEFI firmware (bisos.kvm kvmInfo.aptPkgs, from bsip's lcaKvmBinsPrep.sh with Debian 13's names: no
+qemu-kvm). Run by kvm-cbs.pcs, which materializes it only on a bare-metal platform (PlatformModel pure or
+host.kvm). Groups (libvirt, kvm) are not set here.
+#+end_org """
+
+from bisos import b
+from bisos.b import cs
+from bisos.b import b_io
+
+from bisos.sbom import pkgsSeed  # pkgsSeed.plantWithWhich("seedSbom.cs")
+from bisos.kvm import kvmInfo
+
+ap = pkgsSeed.aptPkg
+
+aptPkgsList = [ap(name) for name, _why in kvmInfo.aptPkgs]
+
+pkgsSeed.setup(
+    aptPkgsList=aptPkgsList,
+)
+
+
+####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "readme" :extent "verify" :comment "Describe" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
+""" #+begin_org
+*  _[[elisp:(blee:menu-sel:outline:popupMenu)][±]]_ _[[elisp:(blee:menu-sel:navigation:popupMenu)][Ξ]]_ [[elisp:(outline-show-branches+toggle)][|=]] [[elisp:(bx:orgm:indirectBufOther)][|>]] *[[elisp:(blee:ppmm:org-mode-toggle)][|N]]*  CmndSvc-   [[elisp:(outline-show-subtree+toggle)][||]] <<readme>>  *Describe*  =verify= ro=cli   [[elisp:(org-cycle)][| ]]
+#+end_org """
+class readme(cs.Cmnd):
+    cmndParamsMandatory = [ ]
+    cmndParamsOptional = [ ]
+    cmndArgsLen = {'Min': 0, 'Max': 0,}
+
+    @cs.track(fnLoc=True, fnEntry=True, fnExit=True)
+    def cmnd(self,
+             rtInv: cs.RtInvoker,
+             cmndOutcome: b.op.Outcome,
+    ) -> b.op.Outcome:
+        """Describe"""
+        failed = b_io.eh.badOutcome
+        callParamsDict = {}
+        if self.invocationValidate(rtInv, cmndOutcome, callParamsDict, None).isProblematic():
+            return failed(cmndOutcome)
+####+END:
+        descriptionStr = """\
+bisos.kvm: apt packages qemu-system-x86, qemu-utils, libvirt-daemon-system, libvirt-clients, bridge-utils,
+virtinst, virt-manager, libguestfs-tools, ovmf. Uses sudo. Materialized through kvm-cbs.pcs on a bare-metal platform.\
+"""
+        print(descriptionStr)
+
+        return cmndOutcome.set(
+            opError=b.op.OpError.Success,
+            opResults=None,
+        )
+
+
+def examples_csu() -> b.op.Outcome:
+    """Common Usage Examples for this Command-Service Unit"""
+
+    cmnd = cs.examples.cmndEnter
+    literal = cs.examples.execInsert
+
+    cmndOutcome = b.op.Outcome()
+
+    cs.examples.menuChapter('*Description*')
+    cmnd('readme', comment=" # An overview short description")
+
+    cs.examples.menuChapter('*Plan (read-only)*')
+    literal("kvm-sbom.pcs -i aptPkgs_list")
+
+    cs.examples.menuChapter('*Update (uses sudo)*')
+    literal("kvm-sbom.pcs -i sbom_fullUpdate")
+
+    cs.examples.menuChapter('*End-Of Examples*')
+    return cmndOutcome

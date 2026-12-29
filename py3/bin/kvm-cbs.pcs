@@ -1,0 +1,37 @@
+#!/usr/bin/env python
+
+""" #+begin_org
+* Panel::  [[file:./py3/panels/bisos.kvm/_nodeBase_/fullUsagePanel-en.org]]
+* Overview and Relevant Pointers
+kvm-cbs.pcs
+cbs: Capability Bundle Specification  -- Based on a cba-sysd.cs seed
+sysd: pkgd units (their files come with the packages) --- kvm and libvirt: the platform becomes a Host
+n:  No Data    -- Materialization is purely based on Realm-BPO
+p:  Platform    -- Materialization is based on Platform-BPO (Site-BPO is not used)
+The bundle: kvm-sbom.pcs (qemu, libvirt, virt-install, virt-manager, libguestfs-tools, ovmf); kvm-assemble.cs
+(fullUpdate: libvirt's default network set to autostart; fullVerify after the units); the pkgd units
+libvirtd.socket and libvirtd.service. The facts are in bisos.kvm kvmInfo.
+Qualified on the PlatformModels pure and host.kvm: bare metal only, never a guest or a container.
+The groups (libvirt, kvm) are not set by the capability.
+Planted as the CBM leaf sys/cbm/platform/virt/sysd/kvm (bro_rawBisos).
+#+end_org """
+
+from bisos.capability import cba_sysd_seed
+from bisos.capability import cba_seed
+from bisos.kvm import kvmInfo
+
+cba_seed.setup(
+    seedType="systemd",  # the pkgd units, by cba_sysd_seed.setup
+    loader=None,
+    sbom="kvm-sbom.pcs",
+    assemble="kvm-assemble.cs",
+    materialize=None,
+    platformModels=kvmInfo.platformModels,
+)
+
+# Order is load-bearing: the socket, then the service it activates.
+cba_sysd_seed.setup(
+    sysdUnitsList=[cba_sysd_seed.sysdUnitPkgd(each) for each in kvmInfo.pkgdUnits],
+)
+
+cba_sysd_seed.plantWithWhich("cba-sysd.cs")

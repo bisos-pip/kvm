@@ -1,0 +1,31 @@
+#+title: bisos.kvm: kvm and libvirt as a BISOS capability --- a bare-metal platform becomes a Host of guests
+#+DATE: <2026-12-29 Tue>
+#+AUTHOR: Mohsen BANAN
+#+OPTIONS: toc:4
+
+* Overview
+
+bisos.kvm makes a bare-metal platform (PlatformModel =pure=) a Host of kvm guests (=host.kvm=, which
+bisos.platform then detects): qemu, libvirt, virt-install, virt-manager, the guest-image tools and UEFI
+firmware, libvirt's units and its default NAT network. It replaces bsip's =lcaKvmBinsPrep.sh= (with Debian
+13's package names: there is no =qemu-kvm=) and its =kvmRequirementsP=.
+
+It is a capability of the platform: its CBM leaf is =sys/cbm/platform/virt/sysd/kvm/= (bro_rawBisos), beside
+=dockerProc=. Its CBS qualifies on the PlatformModels =pure= and =host.kvm= only: in a guest or a container it
+reports CapabilityDisqualified before anything is installed.
+
+| =kvm-sbom.pcs=     | Software bill of materials: qemu-system-x86, qemu-utils, libvirt-daemon-system, libvirt-clients, bridge-utils, virtinst, virt-manager, libguestfs-tools, ovmf |
+| =kvm-cbs.pcs=      | Capability bundle (CBS, type systemd): =kvm-sbom.pcs=, then =kvm-assemble.cs -i fullUpdate=, then the pkgd units =libvirtd.socket= and =libvirtd.service= |
+| =kvm-assemble.cs=  | =fullUpdate=: =toolchainCheck=, then libvirt's default network set to autostart and started. =fullVerify= (the leaf's =verifySpec=): =requirementsCheck= (vmx/svm, =/dev/kvm=, the PlatformModel), =toolchainCheck=, =unitsCheck=, libvirt answering, the default network; prints =kvm verify: ok= or =fail= |
+| =bisos/kvm/kvmInfo.py= | The facts: PlatformModels, apt packages, units, programs, files, groups, the default network |
+
+* Materializing
+
+#+begin_src bash
+cd /bisos/platform/sys/cbm/platform/virt/sysd/kvm
+./cbmProc.spcs -i cbm_enable && ./cbmProc.spcs -i cbm_materialize   # then: -i cbm_verify
+#+end_src
+
+The groups =libvirt= and =kvm= are not set by the capability: membership is close to root-equivalent.
+=kvm-assemble.cs= reaches libvirt with =sudo virsh -c qemu:///system= and only reports the groups. Bridges onto
+the site's network are the site's (bridge-utils is installed; nothing is configured).

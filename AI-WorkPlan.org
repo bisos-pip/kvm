@@ -1,0 +1,153 @@
+#+title: Work Plan
+#+DATE: <2026-06-10 Wed 13:54>
+#+AUTHOR: Mohsen BANAN
+#+OPTIONS: toc:4
+#+TAGS: me ai aiAndMe
+
+# Provenance (installed once by aiActivity.cs --- not regenerated):
+#   Date:      2026-12-29T02:47:59+00:00
+#   User:      bystar
+#   Templates: /bisos/apps/defaults/ai-templates
+#   Command:   /bisos/venv/py3/devbin/aiActivity.cs -i initiate --activity=bisos-pip
+
+####+BEGIN: b:ai:file/particulars
+* AI Working Context
+  Working Directory: /bisos/git/auth/bxRepos/bisos-pip/kvm
+  File: /bisos/git/auth/bxRepos/bisos-pip/kvm/AI-WorkPlan.org
+  Activity: bisos-pip
+  Companion Docs: AI-WORKFLOW.org, AI-Activity.org, AI-DevStatus.org
+####+END:
+
+####+BEGIN: b:ai:workflow/driver
+*  [[elisp:(revert-buffer)][revert-buffer]] | [[elisp:(toggle-read-only)][read/wr]] | [[elisp:(show-all)][Show-All]]  [[elisp:(org-shifttab)][Overview]]  [[elisp:(progn (org-shifttab) (org-content))][Content]] | [[elisp:(delete-other-windows)][(1)]] | [[elisp:(progn (save-buffer) (kill-buffer))][S&Q]] [[elisp:(save-buffer)][Save]] [[elisp:(kill-buffer)][Quit]] [[elisp:(bury-buffer)][Bury]] [[elisp:(magit)][Magit]]
+*  [[elisp:(org-cycle)][AI Workflow Driver]]  --  *$Emacs*  *^Bash*  /@VS Code/  #prompt-claude  _!submit-claude_
+  State     :: (Refresh, on the Info line, shows the session)
+  Info      :: *[[elisp:(b:ai:workflow/driver/refresh)][$Refresh]]* | *[[elisp:(blee:bnsm:panel-goto "/bisos/panels/bisos-core/bisos-pip/bisos.aiActivity/newStart/_nodeBase_")][$Panel]]* | *[[elisp:(b:vscode:claude/dispatch)][$Transient]]* | *[[elisp:(b:vscode/partnerShow)][$partner]]* | *[[file:/bisos/git/bxRepos/blee/vscode-claude/README.org][$vscode-claude-README]]* | *[[file:/bisos/git/bxRepos/bisos-pip/aiActivity/README.org][$aiActivity-README]]*
+  newStart  :: *[[bashRun:vscodeClaude-assemble.cs -i fullCheck][$setup-check]]* | *[[bashRun:vscodeClaude-assemble.cs -i fullUpdate][$setup]]* | *[[elisp:(b:vscode/init)][$partner-init]]* | [[aiActivity:session-start][#session-start]] | _[[aiActivity:S=session-start][!session-start]]_
+  VS Code   :: *[[bashRunHere:vscode.cs][^vscode.cs]]* | *[[bashRunHere:vscodeClaude.cs][^vscodeClaude.cs]]* | /[[elisp:(b:vscode/fileOpen)][@Visit]]/ | /[[elisp:(b:vscode/rootOpen)][@root-window]]/   <- Ctrl+K Ctrl+E
+  Session   :: *[[elisp:(b:vscode:claude/sessionSelect)][$select-session]]* | [[aiActivity:session-start][#session-start]] | [[aiActivity:session-report][#session-report]] | [[aiActivity:session-summary][#session-summary]] | _[[aiActivity:S=session-start][!session-start]]_
+  Activity  :: *[[bashRunHere:aiActivity.cs][^aiActivity.cs]]* | [[aiActivity:activity-reach][#activity-reach]] | [[aiActivity:activity-report][#activity-report]] | _[[aiActivity:S=activity-reach][!activity-reach]]_
+  Read      :: [[aiActivity:status-read][#status-read]] | [[aiActivity:archive-read][#archive-read]] | [[aiActivity:ai-outputs][#ai-outputs]] | _[[aiActivity:S=status-read][!status-read]]_ | _[[aiActivity:S=archive-read][!archive-read]]_ | _[[aiActivity:S=ai-outputs][!ai-outputs]]_
+  Work      :: [[aiActivity:todo-do][#todo-do]] | [[aiActivity:todo-done][#todo-done]] | _[[aiActivity:S=todo-do][!todo-do]]_ | _[[aiActivity:S=todo-done][!todo-done]]_ | *[[elisp:(b:ai:workflow/driver/aiOutputsVisit)][$Visit-AiOutputs]]*
+  Record    :: [[aiActivity:status-update][#status-update]] | [[aiActivity:archive-update][#archive-update]] | [[aiActivity:context-trim][#context-trim]] | _[[aiActivity:S=status-update][!status-update]]_ | _[[aiActivity:S=archive-update][!archive-update]]_
+  Git       :: [[aiActivity:git-uncommitted-list][#git-uncommitted-list]] | [[aiActivity:git-commit-msg][#git-commit-msg]] | _[[aiActivity:S=git-uncommitted-list][!git-uncommitted-list]]_ | _[[aiActivity:S=git-commit-msg][!git-commit-msg]]_
+  Close     :: [[aiActivity:session-verify][#session-verify]] | [[aiActivity:skills-improve][#skills-improve]] | _[[aiActivity:S=git-commit-walk][!git-commit-walk]]_ | _[[aiActivity:S=git-pull-list-add][!git-pull-list-add]]_
+  newResume :: *[[bashRun:git -C /bxRepos/blee-binders/evolution pull --rebase][$outputs-pull]]* | *[[elisp:(b:ai:workflow/driver/pullListVisit)][$pull-list]]* | *[[bashRun:pipPkgsStatus.cs -i pkgsStatus][$pipPkgsStatus]]* | [[aiActivity:newResume-confirm][#newResume-confirm]] | _[[aiActivity:S=newResume-confirm][!newResume-confirm]]_
+
+####+END:
+
+This Work Plan file drives the AI collaborative development.
+Interactions are broken down into "Stages". Each Stage has a set
+of TODOs that I work with Claude to accomplish.
+
+Note to a fresh Claude: read this file together with AI-WORKFLOW.org,
+AI-Activity.org and AI-DevStatus.org to orient yourself. The =<<Context Confirmation>>=
+TODO below is the standard first step, or use =/bx-session-start= as the automated equivalent.
+TODOs tagged =:ai:= are assigned to Claude. After completing a TODO, summarize results
+under =----- Results: ------= and mark it DONE.
+
+
+* Overview, Purpose and Context
+
+<<Overview>>
+
+bisos.kvm: kvm and libvirt as a BISOS capability of the platform. A bare-metal platform (PlatformModel =pure=)
+becomes a Host of kvm guests (=host.kvm=). Its CBM leaf is =sys/cbm/platform/virt/sysd/kvm/= in bro_rawBisos,
+beside =dockerProc= (bisos-pip/dockerProc AI-WorkPlan.org Stage 12, where the tree shape, PlatformModel and pkgd
+units were decided). It replaces bsip's =lcaKvmBinsPrep.sh= and =kvm_lib.sh= (=kvmRequirementsP=).
+
+
+* Stage 0: Confirm AI's Understanding of This Repo's Context
+
+Goal: Confirm AI's understanding of the context and capture that in [[Context Confirmation]] TODO.
+
+
+* Stage 0 TODOs
+** +
+** LOOP [#A] <<Context Confirmation>> for AI (typically triggered by /bx-session-start) :aiAndMe:
+SCHEDULED: <2026-06-09 Tue>
+Must be repeated each time a new Claude instance is started here.
+Based on the series of files starting from CLAUDE.md in this repo,
+describe succinctly what you have understood.
+Enumerate explicitly which files you have imported and which you have considered.
+Prompt the user to confirm that the desired/appropriate model (/model) is being used for this project.
+Since this is to be repeated, leave the todo tag as LOOP.
+** -
+
+* Stage 1: Misc Place Holder 
+
+<<Stage 1>>
+
+Goal: A placeholder for misc ideas and TODOs
+
+
+* Stage 1 TODOs (Misc)
+** +
+** TODO [#C] A Placeholder
+** -
+
+
+* Stage 2: The Package and the Capability, Up to Materialization
+
+<<Stage 2>>
+
+Goal: build bisos.kvm on the existing patterns (bisos.av's package frame, bisos.dockerProc's capability) and
+on =lcaKvmBinsPrep.sh=, and stop at materialization of kvm (Mohsen, 2026-12-29). Nothing of vagrant or pacman.
+Decided with Mohsen: the groups (=libvirt=, =kvm=) are outside the capability; on =pure= (and =host.kvm=)
+everything is installed, the GUI and the guest-image tools included; never in a guest or a container.
+
+
+* Stage 2 TODOs  -- In Progress
+** +
+** TODO [#A] <<2.1>> bisos.kvm: package, sbom, CBS, assemble, the leaf, the clone list :aiAndMe:
+SCHEDULED: <2026-12-29 Tue>
+:PROPERTIES:
+:ORIGIN: Mohsen
+:IMPORTANCE: Medium
+:REPO: this, bxObjects/bro_rawBisos, bisos/bsip4, bxGenesis/start
+:BASE: this
+:FOUND: <2026-12-29 Tue>
+:END:
+Build it based on the existing patterns and on =lcaKvmBinsPrep.sh=; stop at materialization of kvm.
+----- Results: ------
+<2026-12-29 Tue> Done (from a bisos-pip/av session):
+- The frame from bisos.av: =_objectType_=, =_treeProc_=, =_tree_=, =ftoProc.sh=, =.gitignore=, =.gitattributes=,
+  and in =py3/= the same plus =pypiProc.sh=, =lh-agpl3-LICENSE.txt=, =setup.py= (its dblocks regenerated by
+  Blee: version 0.1, requires, the three scripts), =pyproject.toml=, =bisos/__init__.py=, =bisos/kvm/__init__.py=.
+- =py3/bisos/kvm/kvmInfo.py=: the facts --- platformModels (=pure=, =host.kvm=), the apt packages (Debian 13's
+  names for =lcaKvmBinsPrep.sh='s list: =qemu-system-x86= for =qemu-kvm=, plus =qemu-utils=, =virtinst=, =ovmf=),
+  the pkgd units (=libvirtd.socket=, =libvirtd.service=: Debian 13's libvirt 11.3 is monolithic, checked in its
+  .debs), programs, the OVMF file, cpu flags, groups (reported only), the default network.
+- =py3/bin/kvm-sbom.pcs= (from av's), =kvm-cbs.pcs= (systemd, pkgd units, =platformModels=), =kvm-assemble.cs=
+  (=fullUpdate=: toolchainCheck, then the default network autostarted and started --- libvirtd is
+  socket-activated, so before the units step; =requirementsCheck= is =kvmRequirementsP=: the PlatformModel,
+  vmx/svm, =/dev/kvm=, the groups reported; =toolchainCheck=, =unitsCheck=, =defaultNetworkCheck=,
+  =defaultNetworkUpdate=, =fullVerify=; last line =kvm verify: ok|fail=). =README.org=.
+- bxObjects/bro_rawBisos: the leaf =platform/virt/sysd/kvm/= (absolute =cbsSpec= and =verifySpec=, gate
+  =available=), =kvm= in that branch's =branchesOrdered= after =dockerProc=, =platform/README.org=.
+- bisos/bsip4 =bin/bxRepos-gitist.pcs=: =bisos-pip/kvm=. bxGenesis/start =rawBisosCBMs/README.org=: its row.
+Tested here (a docker container, =container.docker.sysd=, whose CPU shows no vmx/svm), with =PYTHONPATH=py3=
+(bisos.kvm is not installed): =kvm-sbom.pcs -i aptPkgs_list= (the nine packages); =kvm-cbs.pcs= menu (the two
+units); =kvm-assemble.cs -i fullVerify= (17 problems, all expected here); =kvm-cbs.pcs -i cbs_materialize=
+directly and from the leaf (=cbm_enable=, =cbm_materialize= with =--materializer=bro_rawBisosPlatform:platform/
+virt/sysd=, =cbm_available= again): CapabilityDisqualified before the sbom, nothing installed. The leaf's menu,
+=cbm_control=, =cbm_verify= (skip), and =fto_treeList= from =platform/= (both leaves). pyflakes: only the
+framework's generated imports.
+Not done: materialization (2.2, on a box); =pypiProc.sh -i pkgReInstall= (then the leaf imports bisos.kvm without
+=PYTHONPATH=); a PyPI release (then a bootstrap and a basename =cbsSpec=); no Blee panel; which bsip kvm scripts
+are obsolete (2.3).
+** TODO [#A] <<2.2>> Materialize on a bare-metal box :me:
+After =pypiProc.sh -i pkgReInstall= here and in capability, platform: at the leaf, =cbm_enable=, =cbm_materialize=,
+=cbm_verify=; =platformBxo.cs -i platformModel= says =host.kvm= afterwards.
+----- Results: ------
+** TODO [#B] <<2.3>> Which bsip kvm scripts are obsolete :aiAndMe:
+=lcaKvmBinsPrep.sh=, =kvm_lib.sh=, =lcaKvmAdmin.sh=, =fgcKvmHostingSvc.sh=, =fgcKvmHostingSw.sh=,
+=bisosVirtHostSetup.sh=, =bisosVirtGuestSetup.sh=, =bisosVirtSysSetup.sh= (in =/bisos/core/bsip/bin=).
+----- Results: ------
+** -
+
+
+# Local Variables:
+# eval: (setq-local toc-org-max-depth 4)
+# eval: (setq-local org-log-done 'time)
+# End:
