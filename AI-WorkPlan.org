@@ -147,6 +147,37 @@ After =pypiProc.sh -i pkgReInstall= here and in capability, platform: at the lea
 ** -
 
 
+* Stage 3: kvmImages --- the BISOS Base Images of kvm Guests
+
+<<Stage 3>>
+
+Goal: what =containerImages= (bisos-pip/dockerProc AI-WorkPlan.org 12.3) is for containers, for kvm guests: a
+capability of a Host (=host.kvm=), its CBM leaf =platform/virt/induct/kvmImages= after =virt/sysd/kvm=, so that
+=rawBuildGuest.cs= finds its base images in place. Today the leaf's directory holds only a README.
+
+To be decided first: vagrant and packer (which builds, which runs), where the image definitions live (as
+bro_dockerfiles holds the containers'), the builder (=bisos=, as for containers?), libvirt's storage pools and
+free space, how a stale image is told. Then =kvmImages-cbs.pcs= (induct), =kvmImages-assemble.cs=, the facts in
+bisos.kvm, and the leaf's =cbmProc.spcs= and =cbmProc.control=.
+
+* Stage 3 TODOs
+
+** +
+** TODO [#B] <<3.1>> kvmImages: decisions (vagrant, packer), then the capability :aiAndMe:
+SCHEDULED: <2026-12-29 Tue>
+:PROPERTIES:
+:ORIGIN: Mohsen
+:REPO: this, bxObjects/bro_rawBisos, bxGenesis/start
+:FOUND: <2026-12-29 Tue>
+:END:
+A placeholder (Mohsen, 2026-12-29): not now, because vagrant and packer need their own considerations.
+----- Results: ------
+<2026-12-29 Tue> Only the placeholder: =bro_rawBisos= =platform/virt/induct/kvmImages/README.org= (no
+=cbmProc.spcs=, so walks pass it by), commented in =virt/induct='s =branchesOrdered=; the catalog row in
+bxGenesis/start. Nothing in this repo beyond this Stage.
+** -
+
+
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)
 # eval: (setq-local org-log-done 'time)

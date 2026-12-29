@@ -30,6 +30,10 @@ Fill in the sections below when asked to update, following the structure provide
   =kvmInfo.py=, =kvm-sbom.pcs=, =kvm-cbs.pcs=, =kvm-assemble.cs=, =README.org=; the CBM leaf
   =platform/virt/sysd/kvm/= in bro_rawBisos (gate =available=); =bisos-pip/kvm= in bsip4's clone list. Not installed
   (=pypiProc.sh=), not on PyPI, not materialized (2.2: on a bare-metal box).
+  <2026-12-29 Tue>, later: Mohsen tested it minimally on a box: it worked. Stage 3 (kvmImages, the guests' base
+  images, leaf =platform/virt/induct/kvmImages=) is a placeholder: vagrant and packer are to be decided first.
+  Its gate in bro_rawBisos is now =enabled= (Mohsen): the regression tree tests everything, and off bare metal
+  the CBS is disqualified before installing anything.
 
 * Architecture
   - =py3/bisos/kvm/kvmInfo.py= :: the single source of facts: platformModels, aptPkgs, pkgdUnits, programs, files,
@@ -54,8 +58,9 @@ Fill in the sections below when asked to update, following the structure provide
 
 * Key Design Decisions
   - Qualified on =pure= and =host.kvm= only (bare metal): never a guest (no nested virtualization) nor a container.
-  - The groups =libvirt= and =kvm= are not the capability's (Mohsen, 2026-12-29): close to root-equivalent.
-    lcaKvmBinsPrep.sh added the user and bystar to libvirt; here they are only reported.
+  - The groups =libvirt= and =kvm= are the capability's (Mohsen, 2026-12-29, later; replaces "not the
+    capability's"): =fullUpdate= adds the platform accounts of bisos.banna =platformAccts= (bisos, bystar)
+    through bisos.capability =cba_groups=; =fullVerify= checks them. bisos-pip/capability AI-WorkPlan.org 6.1.
   - Everything is installed on a Host, the GUI (virt-manager) and libguestfs-tools included (Mohsen).
   - Debian 13: no =qemu-kvm= (=qemu-system-x86= has the =kvm= link); libvirt 11.3 is monolithic (=libvirtd=,
     socket-activated), which is what bisos.platform's =host.kvm= detection looks for (=/usr/sbin/libvirtd=).

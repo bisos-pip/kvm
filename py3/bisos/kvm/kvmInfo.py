@@ -43,8 +43,9 @@
 ** platformModels: =pure= and =host.kvm= only --- never in a guest (nested virtualization) nor a container.
    Everything is installed there, the GUI (virt-manager) and the guest-image tools (libguestfs-tools) included.
 ** pkgdUnits: Debian 13's libvirt (11.3) runs the monolithic =libvirtd=, socket-activated.
-** Groups (=libvirt=, =kvm=) are not set by the capability (Mohsen, 2026-12-29): membership is close to
-   root-equivalent. kvm-assemble.cs reaches libvirt with sudo and only reports the groups.
+** groups (=libvirt=, =kvm=): added by kvm-assemble.cs to the platform accounts that get a capability's
+   groups (bisos.banna platformAccts: bisos, bystar), through bisos.capability cba_groups (Mohsen,
+   2026-12-29; replaces "reported, not set"). Membership is close to root-equivalent.
 ** Pure Python: no imports.
 #+end_org """
 
@@ -84,7 +85,7 @@ files = [
 
 kvmDevice = "/dev/kvm"
 cpuFlags = ("vmx", "svm")       # Intel VT-x, AMD-V: virtualization enabled in the firmware
-groups = ("libvirt", "kvm")     # reported, not set
+groups = ("libvirt", "kvm")     # created by libvirt-daemon-system and udev; for bisos.banna platformAccts
 
 defaultNetwork = "default"      # libvirt's NAT network (virbr0), set to autostart by kvm-assemble.cs
 libvirtUri = "qemu:///system"

@@ -51,9 +51,9 @@ csInfo['cmndParts'] = 'IcmCmndParts[common] IcmCmndParts[param]'
 * [[elisp:(org-cycle)][| ~Description~ |]] :: The assemble of kvm-cbs.pcs (bisos.kvm kvmInfo has the facts).
 cbs_materialize runs kvm-sbom.pcs, then fullUpdate here (toolchainCheck, then libvirt's default network set to
 autostart and started), then enables and starts the pkgd units. fullVerify, read by the CBM leaf's verifySpec:
-requirementsCheck (lcaKvmBinsPrep.sh's kvmRequirementsP: the CPU's vmx/svm flag, /dev/kvm, the PlatformModel;
-the groups libvirt and kvm are reported, not required --- they are not the capability's), toolchainCheck,
-unitsCheck, libvirt answering (sudo virsh) and the default network. Each check prints a last line
+requirementsCheck (lcaKvmBinsPrep.sh's kvmRequirementsP: the CPU's vmx/svm flag, /dev/kvm, the PlatformModel),
+toolchainCheck, unitsCheck, groupsCheck (bisos and bystar in libvirt and kvm, which fullUpdate adds), libvirt
+answering (sudo virsh) and the default network. Each check prints a last line
 "kvm verify: ok|fail".
 ** Status: Starting point; not run on a platform that qualifies (pure, host.kvm).
 #+end_org """
@@ -84,12 +84,13 @@ from bisos.common import csParam
 import collections
 ####+END:
 
-import os
 import pathlib
 import shutil
 import subprocess
 
 from bisos.capability import cbaPlatformModel
+from bisos.capability import cba_groups
+from bisos.banna import platformAccts
 
 from bisos.kvm import kvmInfo
 
@@ -172,16 +173,18 @@ class examples(cs.Cmnd):
         literal = cs.examples.execInsert
 
         cs.examples.menuChapter('=Verification=')
-        cmnd('requirementsCheck', comment=" # vmx/svm, /dev/kvm, the PlatformModel; the groups reported")
+        cmnd('requirementsCheck', comment=" # vmx/svm, /dev/kvm, the PlatformModel")
         cmnd('toolchainCheck', comment=" # the programs of kvm-sbom.pcs, and OVMF")
         cmnd('unitsCheck', comment=" # the pkgd units enabled and active")
+        cmnd('groupsCheck', comment=" # bisos and bystar in libvirt and kvm (/etc/group)")
         cmnd('defaultNetworkCheck', comment=" # libvirt's default network active and autostarted")
         cmnd('fullVerify', comment=" # all of the above, and libvirt answering")
         literal("sudo dmesg | grep -i kvm  # virtualization disabled in the firmware?")
         literal(f"sudo virsh -c {kvmInfo.libvirtUri} list --all")
         cs.examples.menuChapter('=Full Update=')
         cmnd('defaultNetworkUpdate', comment=" # autostart and start libvirt's default network")
-        cmnd('fullUpdate', comment=" # toolchainCheck, defaultNetworkUpdate (cbs_materialize runs it before the units)")
+        cmnd('groupsUpdate', comment=" # add bisos and bystar to libvirt and kvm (sudo gpasswd -a)")
+        cmnd('fullUpdate', comment=" # toolchainCheck, groupsUpdate, defaultNetworkUpdate (cbs_materialize runs it before the units)")
 
         return(cmndOutcome)
 
@@ -206,12 +209,13 @@ class fullUpdate(cs.Cmnd):
             return failed(cmndOutcome)
 ####+END:
         if self.cmndDocStr(f""" #+begin_org
-** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  toolchainCheck, then the default network; the units come after (cbs_materialize).
+** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  toolchainCheck, then the groups and the default network; the units come after
+(cbs_materialize).
         #+end_org """): return(cmndOutcome)
 
         problems = _toolchainProblems()
         if not problems:
-            problems = _defaultNetworkEnsure()
+            problems = _groupsAdd() + _defaultNetworkEnsure()
         return _verdict(cmndOutcome, problems)
 
 ####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "requirementsCheck" :comment "" :extent "verify" :ro "cli" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
@@ -235,7 +239,7 @@ class requirementsCheck(cs.Cmnd):
             return failed(cmndOutcome)
 ####+END:
         if self.cmndDocStr(""" #+begin_org
-** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  lcaKvmBinsPrep.sh's kvmRequirementsP: vmx/svm, /dev/kvm, the PlatformModel; groups reported.
+** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  lcaKvmBinsPrep.sh's kvmRequirementsP: vmx/svm, /dev/kvm, the PlatformModel.
         #+end_org """): return(cmndOutcome)
 
         return _verdict(cmndOutcome, _requirementsProblems())
@@ -291,6 +295,59 @@ class unitsCheck(cs.Cmnd):
         #+end_org """): return(cmndOutcome)
 
         return _verdict(cmndOutcome, _unitsProblems())
+
+####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "groupsUpdate" :comment "" :extent "verify" :ro "cli" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
+""" #+begin_org
+*  _[[elisp:(blee:menu-sel:outline:popupMenu)][±]]_ _[[elisp:(blee:menu-sel:navigation:popupMenu)][Ξ]]_ [[elisp:(outline-show-branches+toggle)][|=]] [[elisp:(bx:orgm:indirectBufOther)][|>]] *[[elisp:(blee:ppmm:org-mode-toggle)][|N]]*  CmndSvc-   [[elisp:(outline-show-subtree+toggle)][||]] <<groupsUpdate>>  =verify= ro=cli   [[elisp:(org-cycle)][| ]]
+#+end_org """
+class groupsUpdate(cs.Cmnd):
+    cmndParamsMandatory = [ ]
+    cmndParamsOptional = [ ]
+    cmndArgsLen = {'Min': 0, 'Max': 0,}
+
+    @cs.track(fnLoc=True, fnEntry=True, fnExit=True)
+    def cmnd(self,
+             rtInv: cs.RtInvoker,
+             cmndOutcome: b.op.Outcome,
+    ) -> b.op.Outcome:
+
+        failed = b_io.eh.badOutcome
+        callParamsDict = {}
+        if self.invocationValidate(rtInv, cmndOutcome, callParamsDict, None).isProblematic():
+            return failed(cmndOutcome)
+####+END:
+        if self.cmndDocStr(""" #+begin_org
+** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  Add the platform accounts (bisos.banna platformAccts) to kvmInfo.groups.
+Idempotent. A new member has the group in its next login, not in its processes already running.
+        #+end_org """): return(cmndOutcome)
+
+        return _verdict(cmndOutcome, _groupsAdd())
+
+####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "groupsCheck" :comment "" :extent "verify" :ro "cli" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
+""" #+begin_org
+*  _[[elisp:(blee:menu-sel:outline:popupMenu)][±]]_ _[[elisp:(blee:menu-sel:navigation:popupMenu)][Ξ]]_ [[elisp:(outline-show-branches+toggle)][|=]] [[elisp:(bx:orgm:indirectBufOther)][|>]] *[[elisp:(blee:ppmm:org-mode-toggle)][|N]]*  CmndSvc-   [[elisp:(outline-show-subtree+toggle)][||]] <<groupsCheck>>  =verify= ro=cli   [[elisp:(org-cycle)][| ]]
+#+end_org """
+class groupsCheck(cs.Cmnd):
+    cmndParamsMandatory = [ ]
+    cmndParamsOptional = [ ]
+    cmndArgsLen = {'Min': 0, 'Max': 0,}
+
+    @cs.track(fnLoc=True, fnEntry=True, fnExit=True)
+    def cmnd(self,
+             rtInv: cs.RtInvoker,
+             cmndOutcome: b.op.Outcome,
+    ) -> b.op.Outcome:
+
+        failed = b_io.eh.badOutcome
+        callParamsDict = {}
+        if self.invocationValidate(rtInv, cmndOutcome, callParamsDict, None).isProblematic():
+            return failed(cmndOutcome)
+####+END:
+        if self.cmndDocStr(""" #+begin_org
+** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  Read-only: the platform accounts are members of kvmInfo.groups, by /etc/group.
+        #+end_org """): return(cmndOutcome)
+
+        return _verdict(cmndOutcome, _groupsProblems())
 
 ####+BEGIN: b:py3:cs:cmnd/classHead :cmndName "defaultNetworkUpdate" :comment "" :extent "verify" :ro "cli" :parsMand "" :parsOpt "" :argsMin 0 :argsMax 0 :pyInv ""
 """ #+begin_org
@@ -365,11 +422,12 @@ class fullVerify(cs.Cmnd):
             return failed(cmndOutcome)
 ####+END:
         if self.cmndDocStr(""" #+begin_org
-** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  The requirements, the programs, the units, libvirt answering, and the default network.
+** [[elisp:(org-cycle)][| *CmndDesc:* | ]]  The requirements, the programs, the units, the groups, libvirt answering, and the
+default network.
         #+end_org """): return(cmndOutcome)
 
         return _verdict(cmndOutcome, _requirementsProblems() + _toolchainProblems() + _unitsProblems()
-                        + _libvirtProblems() + _defaultNetworkProblems())
+                        + _groupsProblems() + _libvirtProblems() + _defaultNetworkProblems())
 
 
 ####+BEGIN: bx:cs:py3:section :title "Support Functions"
@@ -407,11 +465,15 @@ def _requirementsProblems() -> list[str]:
     print(f"{kvmInfo.kvmDevice:20} {'present' if kvmDevice.exists() else 'MISSING'}")
     if not kvmDevice.exists():
         problems.append(kvmInfo.kvmDevice)
-    user = os.environ.get("USER") or _run(["id", "-un"])[1]
-    userGroups = set(_run(["id", "-nG"])[1].split())
-    for group in kvmInfo.groups:     # reported only: groups are not the capability's
-        print(f"{'group ' + group:20} {user + (' is a member' if group in userGroups else ' is not a member (not required)')}")
     return problems
+
+
+def _groupsAdd() -> list[str]:
+    return cba_groups.groupsAdd(kvmInfo.groups, platformAccts.capabilityGroupsAccts())
+
+
+def _groupsProblems() -> list[str]:
+    return cba_groups.groupsCheck(kvmInfo.groups, platformAccts.capabilityGroupsAccts())
 
 
 def _toolchainProblems() -> list[str]:
