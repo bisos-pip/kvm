@@ -45,8 +45,10 @@ Fill in the sections below when asked to update, following the structure provide
   - =py3/bin/kvm-assemble.cs= :: =fullUpdate= (toolchainCheck, default network), =requirementsCheck=,
     =toolchainCheck=, =unitsCheck=, =defaultNetworkCheck=, =defaultNetworkUpdate=, =fullVerify=; libvirt through
     =sudo -n virsh -c qemu:///system=; last line =kvm verify: ok|fail=.
-  - The leaf: =bro_rawBisosPlatform/sys/cbm/platform/virt/sysd/kvm/cbmProc.spcs= (absolute =cbsSpec=, =verifySpec=
-    =kvm-assemble.cs -i fullVerify=).
+  - The leaf: =bro_rawBisosPlatform/sys/cbm/platform/virt/sysd/kvm/cbmProc.spcs=: since 2026-12-30 a
+    =cbmBootstrap-sbom.pcs= (=pp("bisos.kvm")=, 0.11 on PyPI) and basename =cbsSpec= =kvm-cbs.pcs= and =verifySpec=
+    =kvm-assemble.cs -i fullVerify=. The absolute paths before failed on a fresh deb13 platform (=No module
+    named 'bisos.kvm'=). Recorded in bro_rawBisos's AI-DevStatus.org.
 
 * What Works
   Here (a docker container; =PYTHONPATH=py3=): the sbom's package list, the CBS menu, =fullVerify= (reports every
