@@ -175,6 +175,8 @@ A placeholder (Mohsen, 2026-12-29): not now, because vagrant and packer need the
 <2026-12-29 Tue> Only the placeholder: =bro_rawBisos= =platform/virt/induct/kvmImages/README.org= (no
 =cbmProc.spcs=, so walks pass it by), commented in =virt/induct='s =branchesOrdered=; the catalog row in
 bxGenesis/start. Nothing in this repo beyond this Stage.
+<2026-12-30 Wed> Moved to bisos-pip/vagrantBaseBoxes (Mohsen; its AI-WorkPlan.org 2.1): kvmImages-cbs.pcs is
+there, not here; the builder is bystar; the leaf is planted (gate =available=). Nothing changed in this repo.
 ** -
 
 

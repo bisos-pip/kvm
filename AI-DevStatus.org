@@ -32,6 +32,8 @@ Fill in the sections below when asked to update, following the structure provide
   (=pypiProc.sh=), not on PyPI, not materialized (2.2: on a bare-metal box).
   <2026-12-29 Tue>, later: Mohsen tested it minimally on a box: it worked. Stage 3 (kvmImages, the guests' base
   images, leaf =platform/virt/induct/kvmImages=) is a placeholder: vagrant and packer are to be decided first.
+  <2026-12-30 Wed> kvmImages moved to bisos-pip/vagrantBaseBoxes (its AI-WorkPlan.org 2.1; this 3.1 points
+  there): its CBS, sbom and assemble are there, the leaf is planted (gate =available=), the builder is bystar.
   Its gate in bro_rawBisos is now =enabled= (Mohsen): the regression tree tests everything, and off bare metal
   the CBS is disqualified before installing anything.
 
